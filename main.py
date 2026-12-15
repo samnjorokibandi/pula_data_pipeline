@@ -9,6 +9,7 @@ if str(SRC_DIR) not in sys.path:
 
 from config.logger_config import get_logger, setup_logging  
 from config.setting import OUTPUTS_DIR, REPORTS_DIR  
+from etl.fetch import resolve_raw_datasets
 
 
 
@@ -25,6 +26,12 @@ def main() -> None:
 
     logger.info("Starting Pula District Crop Yield ETL Pipeline...")
     ensure_directories()
+
+    raw_files = resolve_raw_datasets()
+    for name, path in raw_files.items():
+        size_mb = path.stat().st_size / (1024 * 1024)
+        logger.info("Dataset ready: %-32s (%.2f MB)", name, size_mb)
+
 
     logger.info("Pipeline stage execution complete.")
 
