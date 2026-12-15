@@ -7,6 +7,7 @@ from sqlalchemy import text
 
 from config.database import get_db_connection
 from config.logger_config import get_logger
+from config.setting import SQL_DIR
 
 logger = get_logger("Ingest")
 
@@ -45,7 +46,7 @@ def _extract_and_validate_headers(csv_path: Path) -> list[str]:
     if len(columns) != len(set(columns)):
         raise ValueError(f"Duplicate column names detected in CSV header: {columns}")
 
-    missing = EXPECTED_RAW_COLUMNS - set(columns)
+    missing = set(EXPECTED_RAW_COLUMNS) - set(columns)
     if missing:
         raise ValueError(
             f"CSV schema contract failed. Missing required columns: {sorted(missing)}"
@@ -54,8 +55,19 @@ def _extract_and_validate_headers(csv_path: Path) -> list[str]:
     return columns
 
 
+def execute_sql_file(sql_filename: str) -> None:
+    """Execute a SQL script from the sql/ directory inside an atomic transaction."""
+    sql_path = SQL_DIR / sql_filename
+    if not sql_path.is_file():
+        raise FileNotFoundError(f"SQL script not found at '{sql_path}'")
+
+    sql_script = sql_path.read_text(encoding="utf-8")
+    with get_db_connection() as conn:
+        conn.execute(text(sql_script))
+
+
 def load_raw_crop_data(csv_path: Path) -> int:
-    """Dynamically create raw.crop_production from CSV headers and stream rows with progress logs."""
+    """Initialize raw.crop_production from sql/01_ingestion.sql and stream CSV rows unchanged."""
     if not csv_path.is_file():
         raise FileNotFoundError(f"Raw CSV not found at '{csv_path}'")
 
@@ -63,25 +75,14 @@ def load_raw_crop_data(csv_path: Path) -> int:
     logger.info("Inspecting CSV schema header from '%s'...", csv_path.name)
     columns = _extract_and_validate_headers(csv_path)
 
-    col_defs = ",\n    ".join(f'"{col}" TEXT' for col in columns)
+    logger.info("Executing sql/01_ingestion.sql to reset raw.crop_production...")
+    execute_sql_file("01_ingestion.sql")
+
     col_list = ", ".join(f'"{col}"' for col in columns)
-
-    ddl_sql = f"""
-    CREATE SCHEMA IF NOT EXISTS raw;
-    DROP TABLE IF EXISTS raw.crop_production CASCADE;
-    CREATE TABLE raw.crop_production (
-        raw_row_id BIGSERIAL PRIMARY KEY,
-        {col_defs},
-        ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-    """
-
     copy_sql = f"COPY raw.crop_production ({col_list}) FROM STDIN WITH (FORMAT CSV, HEADER TRUE)"
 
-    logger.info("Creating raw.crop_production (%d columns) and streaming records...", len(columns))
-
+    logger.info("Streaming records from '%s' into PostgreSQL...", csv_path.name)
     with get_db_connection() as conn:
-        conn.execute(text(ddl_sql))
         raw_conn = conn.connection.driver_connection
         streamed_lines = 0
 
@@ -89,7 +90,6 @@ def load_raw_crop_data(csv_path: Path) -> int:
             for line in f:
                 copy.write(line)
                 streamed_lines += 1
-                # Subtract 1 for the header row when reporting progress
                 if streamed_lines > 1 and (streamed_lines - 1) % PROGRESS_LOG_INTERVAL == 0:
                     logger.info("Streaming progress: %d rows sent to PostgreSQL...", streamed_lines - 1)
 
