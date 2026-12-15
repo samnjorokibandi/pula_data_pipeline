@@ -14,8 +14,13 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.DS_Store
 
 # Raw datasets
+data/
+data/raw/
+*.duckdb
+*.duckdb.wal
 
 
 # Generated reports and outputs
