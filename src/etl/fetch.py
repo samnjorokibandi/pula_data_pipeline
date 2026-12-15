@@ -1,9 +1,10 @@
- 
+
 
 import os
-from pathlib import Path
 import urllib.request
+from pathlib import Path
 
+from config.logger_config import get_logger
 from config.setting import (
     CROP_CSV_FILENAME,
     GEOBOUNDARIES_URLS,
@@ -11,9 +12,6 @@ from config.setting import (
     RAW_DATA_DIR,
     REQUIRED_RAW_FILES,
 )
-
-from config.logger_config import get_logger, setup_logging
-
 
 logger = get_logger("Raw Data Fetch:")
 
@@ -42,7 +40,7 @@ def _download_from_kaggle(dataset_slug: str, dest_dir: Path) -> None:
     if not (os.getenv("KAGGLE_USERNAME") and os.getenv("KAGGLE_KEY")):
         kaggle_json = Path.home() / ".kaggle" / "kaggle.json"
         if not kaggle_json.exists():
-            raise EnvironmentError(
+            raise OSError(
                 f"Missing '{CROP_CSV_FILENAME}' in '{dest_dir}', and Kaggle credentials were not found.\n"
                 "To resolve on a fresh machine, either:\n"
                 f"  1. Download '{CROP_CSV_FILENAME}' from https://www.kaggle.com/datasets/{dataset_slug} "
@@ -50,7 +48,7 @@ def _download_from_kaggle(dataset_slug: str, dest_dir: Path) -> None:
                 "  2. Set KAGGLE_USERNAME and KAGGLE_KEY environment variables (or ~/.kaggle/kaggle.json)."
             )
 
-    from kaggle.api.kaggle_api_extended import KaggleApi 
+    from kaggle.api.kaggle_api_extended import KaggleApi
 
     api = KaggleApi()
     api.authenticate()
@@ -66,7 +64,7 @@ def _fetch_missing_files(missing_files: list[str], raw_dir: Path) -> dict[str, P
     if CROP_CSV_FILENAME in missing_files:
         _download_from_kaggle(KAGGLE_CROP_DATASET, raw_dir)
         csv_path = raw_dir / CROP_CSV_FILENAME
-        if not _is_valid_local_file(csv_path):
+        if not is_valid_local_file(csv_path):
             raise FileNotFoundError(f"Kaggle download completed, but '{csv_path}' was not found.")
         fetched[CROP_CSV_FILENAME] = csv_path
 
@@ -76,7 +74,7 @@ def _fetch_missing_files(missing_files: list[str], raw_dir: Path) -> dict[str, P
             url = GEOBOUNDARIES_URLS[filename]
             logger.info("Fetching '%s' from geoBoundaries fallback...", filename)
             urllib.request.urlretrieve(url, dest)
-            if not _is_valid_local_file(dest):
+            if not is_valid_local_file(dest):
                 raise FileNotFoundError(f"Failed to download valid boundary file to '{dest}'.")
             fetched[filename] = dest
 

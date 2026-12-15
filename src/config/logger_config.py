@@ -1,8 +1,8 @@
 
 
 import logging
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from config.setting import LOG_LEVEL, LOGS_DIR
 
@@ -14,7 +14,7 @@ def setup_logging(log_to_file: bool = True, log_dir: Path = LOGS_DIR) -> None:
     """Configure root logging once across all pipeline modules."""
     root_logger = logging.getLogger()
     if root_logger.handlers:
-        return  
+        return
 
     level = getattr(logging, LOG_LEVEL, logging.INFO)
     root_logger.setLevel(level)

@@ -6,10 +6,11 @@ SRC_DIR = Path(__file__).resolve().parent / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-
+from config.database import verify_connection
 from config.logger_config import get_logger, setup_logging  
-from config.setting import OUTPUTS_DIR, REPORTS_DIR  
+from config.setting import OUTPUTS_DIR, REPORTS_DIR, CROP_CSV_FILENAME
 from etl.fetch import resolve_raw_datasets
+from etl.ingest import load_raw_crop_data
 
 
 
@@ -28,10 +29,9 @@ def main() -> None:
     ensure_directories()
 
     raw_files = resolve_raw_datasets()
-    for name, path in raw_files.items():
-        size_mb = path.stat().st_size / (1024 * 1024)
-        logger.info("Dataset ready: %-32s (%.2f MB)", name, size_mb)
-
+    verify_connection()
+    raw_row_count = load_raw_crop_data(raw_files[CROP_CSV_FILENAME])
+    logger.info("Raw ingestion complete: %d rows loaded.", raw_row_count)
 
     logger.info("Pipeline stage execution complete.")
 
