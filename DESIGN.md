@@ -7,27 +7,63 @@
 
 ---
 
-## 1. End-to-End Cloud Architecture (AWS)
+## 1. End-to-End Architecture (AWS)
+
+### i. Logical Data Pipeline Architecture
+
+The application pipeline follows a deterministic Medallion progression with two automated quality circuit breakers before any dataset is exposed to pricing models:
 
 ```text
-+--------------------+     +-----------------------+     +----------------------------------------+
-| Partner Drops      |     | Orchestration         |     | Medallion Storage & Compute (AWS)      |
-| (S3 / SFTP / API)  |---->| Dagster (ECS Fargate) |---->| 1. S3 Raw Landing (Immutable Parquet)  |
-+--------------------+     | - Monthly Cron +      |     | 2. RDS PostgreSQL + PostGIS            |
-                           |   S3 Event Sensors    |     |    [raw] -> [clean] -> [analytics]     |
-                           | - Partitioned by      |     | 3. S3 Curated GeoParquet / GPKG        |
-                           |   (country, month)    |     +-------------------+--------------------+
-                           +-----------+-----------+                         |
-                                       |                                     v
-                           +-----------v-----------+             +------------------------+
-                           | Quality Gate & Alerts |             | Pricing Team Consumers |
-                           | - DQ Checks (Stage 3) |             | - Read-Only SQL Views  |
-                           | - Slack / PagerDuty   |             | - S3 GeoParquet / GIS  |
-                           | - Release Changelog   |             | - Manifest + Webhook   |
-                           +-----------------------+             +------------------------+
-
+[Partner CSV & GeoJSON]
+          |
+          v  (1) SHA-256 Deduplication & Schema Contract (Gate 1)
++-------------------+
+|    raw      |  Verbatim CSV rows + boundary GeoJSONs
++---------+---------+
+          |  (2) Normalize text, regex-cast numerics, retain 0-yield
+          v
++-------------------+
+|   clean    |  Typed records + is_valid_yield_row flags
++---------+---------+
+          |  (3) Upsert Star Schema (ON CONFLICT) & Compute Yield (t/ha)
+          v
++-------------------+
+| analytics  |  dim_district + dim_crop + fact_district_crop_yield
++---------+---------+
+          |  (4) 10 DQ Rules (Gate 2) + EPSG:7755 Polygon Join & Area Check
+          +--------------------------+
+          v (BLOCK Failure)          v (PASS / WARN)
++-------------------+      +--------------------------+
+| Halt & Alert Ops  |      | Stamp Immutable Release  |
+| (Prior release    |      | -> GeoParquet + GPKG     |
+|  stays live)      |      | -> Pricing Team + Diff   |
++-------------------+      +--------------------------+
+ 
 ```
 
+
+### ii. AWS Hosting, Compute & Storage Topology
+
+```text
++----------------------+     +-----------------------------+     +----------------------------------+
+| Ingestion Triggers   |     | Serverless & Container Exec |     | Storage & Warehouse (AWS)        |
+|                      |     |                             |     |                                  |
+| S3 Partner Drop -----+---->| AWS Lambda (Event Router)   |---->| S3 Raw Landing (Versioned)       |
+| (Monthly / Ad-hoc)   |     |  +- Lightweight runs (<15m) |     |  +- s3://pula-raw/{country}/{ym} |
+|                      |     |  +- Heavy backfills ----+   |     |                                  |
+| RDS DB Correction ---+---->|     (Step Functions)    |   |     | RDS PostgreSQL 16 + PostGIS      |
+| (aws_lambda trigger) |     |                         v   |     |  +- raw / clean / analytics      |
+|                      |     | Docker on ECS Fargate       |     |  +- GIST spatial boundary joins  |
+| EventBridge Cron ----+---->| (Dagster + Python ETL Img)  |     |                                  |
+| (Monthly SLA Audit)  |     +--------------+--------------+     | S3 Gold GeoParquet + Redshift    |
++----------------------+                    |                    | Serverless (Pricing BI & SQL)    |
+                                            v                    +-----------------+----------------+
+                             +-----------------------------+                       |
+                             | Observability & Delivery    |                       v
+                             | - CloudWatch + SNS/Slack    |     +----------------------------------+
+                             | - manifest.json + Changelog |---->| Pricing & Actuarial Consumers    |
+                             +-----------------------------+     +----------------------------------+
+```
 
 ## 2. Event-Driven Compute (AWS Lambda + Step Functions)
 
