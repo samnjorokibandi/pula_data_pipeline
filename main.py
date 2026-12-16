@@ -12,6 +12,7 @@ from config.setting import OUTPUTS_DIR, REPORTS_DIR, CROP_CSV_FILENAME
 from etl.fetch import resolve_raw_datasets
 from etl.ingest import load_raw_crop_data
 from etl.transform import run_transformations
+from etl.quality import run_data_quality_checks
 
 
 def ensure_directories() -> None:
@@ -40,6 +41,14 @@ def main() -> None:
         model_summary["fact_rows"],
         model_summary["districts"],
         model_summary["crops"],
+    )
+
+    dq_results = run_data_quality_checks()
+    failed_warnings = sum(1 for r in dq_results if not r.passed)
+    logger.info(
+        "Data quality validation complete: %d checks run (%d warnings logged).",
+        len(dq_results),
+        failed_warnings,
     )
     
     logger.info("Pipeline stage execution complete.")
