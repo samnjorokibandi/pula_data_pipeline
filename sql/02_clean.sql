@@ -20,7 +20,6 @@ TRUNCATE TABLE clean.crop_production;
 
 WITH normalized AS (
     SELECT
-        -- Normalize whitespace & casing, plus canonicalize '&' vs 'And' in state names
         REPLACE(
             INITCAP(TRIM(REGEXP_REPLACE(state_name, '\s+', ' ', 'g'))),
             ' & ',
