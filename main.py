@@ -11,7 +11,7 @@ from config.logger_config import get_logger, setup_logging
 from config.setting import OUTPUTS_DIR, REPORTS_DIR, CROP_CSV_FILENAME
 from etl.fetch import resolve_raw_datasets
 from etl.ingest import load_raw_crop_data
-
+from etl.transform import run_transformations
 
 
 def ensure_directories() -> None:
@@ -33,6 +33,15 @@ def main() -> None:
     raw_row_count = load_raw_crop_data(raw_files[CROP_CSV_FILENAME])
     logger.info("Raw ingestion complete: %d rows loaded.", raw_row_count)
 
+    model_summary = run_transformations()
+    logger.info(
+        "Modeling complete: %d clean rows -> %d valid fact rows (%d districts, %d crops).",
+        model_summary["clean_rows"],
+        model_summary["fact_rows"],
+        model_summary["districts"],
+        model_summary["crops"],
+    )
+    
     logger.info("Pipeline stage execution complete.")
 
 if __name__ == "__main__":

@@ -59,7 +59,6 @@ def test_load_raw_crop_data_idempotency(tmp_path: Path) -> None:
         ).fetchall()
     assert rows == [("Karnataka", "3100.0"), ("Bihar", None)]
 
-    # Restore full raw dataset if present locally so downstream stages have all 246k rows
     full_csv = RAW_DATA_DIR / CROP_CSV_FILENAME
     if full_csv.is_file():
         load_raw_crop_data(full_csv)
