@@ -25,6 +25,8 @@ def test_db_transaction_rolls_back_on_error() -> None:
 
 def test_invalid_database_url_raises_operational_error() -> None:
     """Confirm bad connection credentials fail loudly rather than silently."""
-    bad_url = "postgresql+psycopg://invalid_user:wrong_pass@localhost:5432/nonexistent_db"
+    bad_url = (
+        "postgresql+psycopg://invalid_user:wrong_pass@localhost:5432/nonexistent_db"
+    )
     with pytest.raises(OperationalError):
         verify_connection(database_url=bad_url)

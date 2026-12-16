@@ -86,12 +86,22 @@ def load_raw_crop_data(csv_path: Path) -> int:
         raw_conn = conn.connection.driver_connection
         streamed_lines = 0
 
-        with csv_path.open("r", encoding="utf-8") as f, raw_conn.cursor() as cur, cur.copy(copy_sql) as copy:
+        with (
+            csv_path.open("r", encoding="utf-8") as f,
+            raw_conn.cursor() as cur,
+            cur.copy(copy_sql) as copy,
+        ):
             for line in f:
                 copy.write(line)
                 streamed_lines += 1
-                if streamed_lines > 1 and (streamed_lines - 1) % PROGRESS_LOG_INTERVAL == 0:
-                    logger.info("Streaming progress: %d rows sent to PostgreSQL...", streamed_lines - 1)
+                if (
+                    streamed_lines > 1
+                    and (streamed_lines - 1) % PROGRESS_LOG_INTERVAL == 0
+                ):
+                    logger.info(
+                        "Streaming progress: %d rows sent to PostgreSQL...",
+                        streamed_lines - 1,
+                    )
 
         row_count = int(
             conn.execute(text("SELECT COUNT(*) FROM raw.crop_production;")).scalar_one()

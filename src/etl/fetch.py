@@ -1,5 +1,3 @@
-
-
 import os
 import urllib.request
 from pathlib import Path
@@ -14,6 +12,7 @@ from config.setting import (
 )
 
 logger = get_logger("Raw Data Fetch:")
+
 
 def is_valid_local_file(path: Path) -> bool:
     """Return True if the file exists on disk and is non-empty."""
@@ -65,7 +64,9 @@ def _fetch_missing_files(missing_files: list[str], raw_dir: Path) -> dict[str, P
         _download_from_kaggle(KAGGLE_CROP_DATASET, raw_dir)
         csv_path = raw_dir / CROP_CSV_FILENAME
         if not is_valid_local_file(csv_path):
-            raise FileNotFoundError(f"Kaggle download completed, but '{csv_path}' was not found.")
+            raise FileNotFoundError(
+                f"Kaggle download completed, but '{csv_path}' was not found."
+            )
         fetched[CROP_CSV_FILENAME] = csv_path
 
     for filename in missing_files:
@@ -75,7 +76,9 @@ def _fetch_missing_files(missing_files: list[str], raw_dir: Path) -> dict[str, P
             logger.info("Fetching '%s' from geoBoundaries fallback...", filename)
             urllib.request.urlretrieve(url, dest)
             if not is_valid_local_file(dest):
-                raise FileNotFoundError(f"Failed to download valid boundary file to '{dest}'.")
+                raise FileNotFoundError(
+                    f"Failed to download valid boundary file to '{dest}'."
+                )
             fetched[filename] = dest
 
     return fetched
@@ -86,9 +89,17 @@ def resolve_raw_datasets(raw_dir: Path = RAW_DATA_DIR) -> dict[str, Path]:
     found, missing = _check_local_files(raw_dir)
 
     if not missing:
-        logger.info("All %d raw files verified locally in '%s'. Skipping remote fetch.", len(found), raw_dir)
+        logger.info(
+            "All %d raw files verified locally in '%s'. Skipping remote fetch.",
+            len(found),
+            raw_dir,
+        )
         return found
 
-    logger.warning("Missing %d local file(s) (%s); initiating remote fallback...", len(missing), ", ".join(missing))
+    logger.warning(
+        "Missing %d local file(s) (%s); initiating remote fallback...",
+        len(missing),
+        ", ".join(missing),
+    )
     fetched = _fetch_missing_files(missing, raw_dir)
     return {**found, **fetched}

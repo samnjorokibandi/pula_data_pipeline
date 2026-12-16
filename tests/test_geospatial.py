@@ -14,7 +14,10 @@ from etl.geospatial import (
 
 
 def test_normalize_geo_name() -> None:
-    assert _normalize_geo_name("  North & Middle Andaman (UT) ") == "north and middle andaman"
+    assert (
+        _normalize_geo_name("  North & Middle Andaman (UT) ")
+        == "north and middle andaman"
+    )
     assert _normalize_geo_name("Pashchim   Champaran") == "pashchim champaran"
 
 
@@ -32,7 +35,11 @@ def test_load_adm2_with_states_and_equal_area_hectares(tmp_path: Path) -> None:
     ).to_file(adm1_file, driver="GeoJSON")
 
     gpd.GeoDataFrame(
-        {"shapeID": ["IND-ADM2-001"], "shapeName": ["Test District"], "geometry": [district_poly]},
+        {
+            "shapeID": ["IND-ADM2-001"],
+            "shapeName": ["Test District"],
+            "geometry": [district_poly],
+        },
         crs="EPSG:4326",
     ).to_file(adm2_file, driver="GeoJSON")
 
@@ -119,7 +126,11 @@ def test_geospatial_end_to_end_exports_and_unmatched_audit(tmp_path: Path) -> No
         crs="EPSG:4326",
     ).to_file(adm1_file, driver="GeoJSON")
     gpd.GeoDataFrame(
-        {"shapeID": ["KA-01"], "shapeName": ["Belagavi"], "geometry": [box(74.5, 15.5, 75.0, 16.0)]},
+        {
+            "shapeID": ["KA-01"],
+            "shapeName": ["Belagavi"],
+            "geometry": [box(74.5, 15.5, 75.0, 16.0)],
+        },
         crs="EPSG:4326",
     ).to_file(adm2_file, driver="GeoJSON")
 

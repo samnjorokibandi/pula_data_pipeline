@@ -20,7 +20,9 @@ def test_sanitize_col_name() -> None:
 
 def test_extract_headers_rejects_missing_required_columns(tmp_path: Path) -> None:
     bad_csv = tmp_path / "missing_cols.csv"
-    bad_csv.write_text("State_Name,District_Name,Crop\nBihar,Patna,Rice\n", encoding="utf-8")
+    bad_csv.write_text(
+        "State_Name,District_Name,Crop\nBihar,Patna,Rice\n", encoding="utf-8"
+    )
 
     with pytest.raises(ValueError, match="Missing required columns"):
         _extract_and_validate_headers(bad_csv)
@@ -55,7 +57,9 @@ def test_load_raw_crop_data_idempotency(tmp_path: Path) -> None:
 
     with get_db_connection() as conn:
         rows = conn.execute(
-            text("SELECT state_name, production FROM raw.crop_production ORDER BY raw_row_id;")
+            text(
+                "SELECT state_name, production FROM raw.crop_production ORDER BY raw_row_id;"
+            )
         ).fetchall()
     assert rows == [("Karnataka", "3100.0"), ("Bihar", None)]
 

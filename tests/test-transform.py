@@ -1,5 +1,3 @@
-
-
 from pathlib import Path
 
 import pytest
@@ -21,8 +19,8 @@ def messy_crop_csv(tmp_path: Path) -> Path:
         "  andhra   pradesh , ANANTAPUR ,2010, Kharif   , Rice ,1000.0,2500.0\n"
         "Andhra Pradesh,Anantapur,2010,Kharif,Rice,1000.0,2500.0\n"  # Exact duplicate after trim
         "Andaman & Nicobar Islands,Nicobars,2011,Whole Year,Coconut,500.0,0.0\n"  # Valid 0-yield
-        "Bihar,Patna,2012,Rabi,Wheat,0.0,150.0\n"                    # Non-positive area (excluded)
-        "Bihar,Patna,2012,Kharif,Maize,300.0,\n",                    # Null production (excluded)
+        "Bihar,Patna,2012,Rabi,Wheat,0.0,150.0\n"  # Non-positive area (excluded)
+        "Bihar,Patna,2012,Kharif,Maize,300.0,\n",  # Null production (excluded)
         encoding="utf-8",
     )
     return csv_file

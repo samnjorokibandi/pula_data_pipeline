@@ -1,4 +1,3 @@
-
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -387,7 +386,9 @@ def _format_markdown_table(rows: list[dict[str, Any]]) -> str:
     header_line = "| " + " | ".join(headers) + " |"
     separator_line = "| " + " | ".join("---" for _ in headers) + " |"
     body_lines = [
-        "| " + " | ".join(str(row[h]) if row[h] is not None else "NULL" for h in headers) + " |"
+        "| "
+        + " | ".join(str(row[h]) if row[h] is not None else "NULL" for h in headers)
+        + " |"
         for row in rows
     ]
     return "\n".join([header_line, separator_line, *body_lines])
@@ -398,8 +399,12 @@ def _render_dq_report(results: list[QualityCheckResult], output_path: Path) -> N
     timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
     total_checks = len(results)
     passed_checks = sum(1 for r in results if r.passed)
-    warn_failures = sum(1 for r in results if not r.passed and r.spec.severity == "WARN")
-    block_failures = sum(1 for r in results if not r.passed and r.spec.severity == "BLOCK")
+    warn_failures = sum(
+        1 for r in results if not r.passed and r.spec.severity == "WARN"
+    )
+    block_failures = sum(
+        1 for r in results if not r.passed and r.spec.severity == "BLOCK"
+    )
 
     lines: list[str] = [
         "# Automated Data Quality Report — District Crop Yield Pipeline",
@@ -423,7 +428,9 @@ def _render_dq_report(results: list[QualityCheckResult], output_path: Path) -> N
             f"**{res.spec.severity}** | `{res.spec.disposition}` | {res.failing_count:,} | {status_label} |"
         )
 
-    lines.extend(["", "---", "", "## 2. Detailed Check Diagnostics & Sample Failing Rows", ""])
+    lines.extend(
+        ["", "---", "", "## 2. Detailed Check Diagnostics & Sample Failing Rows", ""]
+    )
 
     for res in results:
         lines.extend(
@@ -495,7 +502,9 @@ def run_data_quality_checks(
                     failing_count,
                     spec.name,
                 )
-                blocking_errors.append(f"{spec.check_id}: {spec.name} ({failing_count} rows)")
+                blocking_errors.append(
+                    f"{spec.check_id}: {spec.name} ({failing_count} rows)"
+                )
             else:
                 logger.warning(
                     "[%s] WARN (%d rows, disposition=%s) — %s",

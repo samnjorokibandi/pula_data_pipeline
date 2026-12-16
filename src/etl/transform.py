@@ -1,5 +1,3 @@
-
-
 import time
 
 from sqlalchemy import text
@@ -23,18 +21,26 @@ def run_transformations() -> dict[str, int]:
 
     with get_db_connection() as conn:
         clean_rows = int(
-            conn.execute(text("SELECT COUNT(*) FROM clean.crop_production;")).scalar_one()
+            conn.execute(
+                text("SELECT COUNT(*) FROM clean.crop_production;")
+            ).scalar_one()
         )
         valid_clean_rows = int(
             conn.execute(
-                text("SELECT COUNT(*) FROM clean.crop_production WHERE is_valid_yield_row = TRUE;")
+                text(
+                    "SELECT COUNT(*) FROM clean.crop_production WHERE is_valid_yield_row = TRUE;"
+                )
             ).scalar_one()
         )
         fact_rows = int(
-            conn.execute(text("SELECT COUNT(*) FROM analytics.fact_district_crop_yield;")).scalar_one()
+            conn.execute(
+                text("SELECT COUNT(*) FROM analytics.fact_district_crop_yield;")
+            ).scalar_one()
         )
         district_count = int(
-            conn.execute(text("SELECT COUNT(*) FROM analytics.dim_district;")).scalar_one()
+            conn.execute(
+                text("SELECT COUNT(*) FROM analytics.dim_district;")
+            ).scalar_one()
         )
         crop_count = int(
             conn.execute(text("SELECT COUNT(*) FROM analytics.dim_crop;")).scalar_one()

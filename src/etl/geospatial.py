@@ -100,7 +100,10 @@ def _classify_unmatched_reason(
             "State/UT boundary reorganization or naming mismatch against ADM1 polygons (e.g., Telangana split / merged UTs)",
             "Join via a temporal state-district crosswalk table keyed by Census 2001/2011 or Indian LGD codes.",
         )
-    if any(token in dist_lower for token in ("urban", "rural", "north", "south", "east", "west", "suburban")):
+    if any(
+        token in dist_lower
+        for token in ("urban", "rural", "north", "south", "east", "west", "suburban")
+    ):
         return (
             "Sub-district administrative split or directional qualifier mismatch",
             "Dissolve split ADM2 polygons into parent historical district boundaries or map via Census district IDs.",
@@ -120,12 +123,16 @@ def run_geospatial_enrichment(
 ) -> GeospatialSummary:
     """Match crop districts to ADM2 polygons, check area plausibility, and export 2010–2014 rice yield."""
     start_time = time.perf_counter()
-    logger.info("Loading ADM1 & ADM2 boundary GeoJSON files and computing EPSG:7755 land areas...")
+    logger.info(
+        "Loading ADM1 & ADM2 boundary GeoJSON files and computing EPSG:7755 land areas..."
+    )
     adm2 = _load_adm2_with_states(adm1_path, adm2_path)
 
     with get_db_connection() as conn:
         dim_districts = pd.read_sql(
-            text("SELECT district_id, state_name, district_name FROM analytics.dim_district ORDER BY state_name, district_name;"),
+            text(
+                "SELECT district_id, state_name, district_name FROM analytics.dim_district ORDER BY state_name, district_name;"
+            ),
             conn,
         )
         area_stats = pd.read_sql(
@@ -178,10 +185,16 @@ def run_geospatial_enrichment(
         dist_canon = _normalize_geo_name(str(row.district_name))
 
         # Match state first (exact or >= 85 fuzzy), then restrict district search to that state
-        state_match = process.extractOne(state_canon, adm1_states, scorer=fuzz.token_sort_ratio)
-        state_matched = state_match is not None and state_match[1] >= FUZZY_MATCH_THRESHOLD
+        state_match = process.extractOne(
+            state_canon, adm1_states, scorer=fuzz.token_sort_ratio
+        )
+        state_matched = (
+            state_match is not None and state_match[1] >= FUZZY_MATCH_THRESHOLD
+        )
         search_pool = (
-            adm2[adm2["state_canon"] == state_match[0]] if state_matched and state_match else adm2
+            adm2[adm2["state_canon"] == state_match[0]]
+            if state_matched and state_match
+            else adm2
         )
 
         # Tier 1: Exact normalized district name match within state
@@ -203,7 +216,9 @@ def run_geospatial_enrichment(
 
         # Tier 2: Fuzzy token-sort match within state
         choices = search_pool["district_canon"].tolist()
-        fuzzy_hit = process.extractOne(dist_canon, choices, scorer=fuzz.token_sort_ratio)
+        fuzzy_hit = process.extractOne(
+            dist_canon, choices, scorer=fuzz.token_sort_ratio
+        )
         if fuzzy_hit is not None and fuzzy_hit[1] >= FUZZY_MATCH_THRESHOLD:
             matched_canon, score, _ = fuzzy_hit
             best = search_pool[search_pool["district_canon"] == matched_canon].iloc[0]
@@ -249,7 +264,9 @@ def run_geospatial_enrichment(
     total_districts = len(dim_districts)
     matched_count = len(matched_df)
     unmatched_count = len(unmatched_df)
-    match_rate_pct = round((matched_count / total_districts) * 100.0, 2) if total_districts else 0.0
+    match_rate_pct = (
+        round((matched_count / total_districts) * 100.0, 2) if total_districts else 0.0
+    )
 
     logger.info(
         "District polygon matching complete: %d / %d matched (%.2f%%). Unmatched written to '%s'.",
@@ -276,10 +293,12 @@ def run_geospatial_enrichment(
     enriched["area_plausibility_flag"] = enriched.apply(
         lambda r: (
             "IMPLAUSIBLE_SINGLE_CROP_EXCEEDS_LAND"
-            if pd.notna(r["single_crop_land_ratio"]) and r["single_crop_land_ratio"] > 1.0
+            if pd.notna(r["single_crop_land_ratio"])
+            and r["single_crop_land_ratio"] > 1.0
             else (
                 "PLAUSIBLE_MULTICROPPING"
-                if pd.notna(r["annual_cropped_land_ratio"]) and r["annual_cropped_land_ratio"] > 1.0
+                if pd.notna(r["annual_cropped_land_ratio"])
+                and r["annual_cropped_land_ratio"] > 1.0
                 else "PLAUSIBLE_WITHIN_LAND_AREA"
             )
         ),
@@ -287,13 +306,23 @@ def run_geospatial_enrichment(
     )
 
     implausible_single = int(
-        (enriched["area_plausibility_flag"] == "IMPLAUSIBLE_SINGLE_CROP_EXCEEDS_LAND").sum()
+        (
+            enriched["area_plausibility_flag"] == "IMPLAUSIBLE_SINGLE_CROP_EXCEEDS_LAND"
+        ).sum()
     )
     multicropping_count = int(
         (enriched["area_plausibility_flag"] == "PLAUSIBLE_MULTICROPPING").sum()
     )
 
-    export_gdf = adm2[["adm2_shape_id", "adm1_state_raw", "adm2_district_raw", "polygon_land_area_ha", "geometry"]].merge(
+    export_gdf = adm2[
+        [
+            "adm2_shape_id",
+            "adm1_state_raw",
+            "adm2_district_raw",
+            "polygon_land_area_ha",
+            "geometry",
+        ]
+    ].merge(
         enriched[
             [
                 "adm2_shape_id",
