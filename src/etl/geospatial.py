@@ -1,5 +1,3 @@
-
-
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -12,58 +10,17 @@ import pandas as pd
 from rapidfuzz import fuzz, process
 from sqlalchemy import text
 
-matplotlib.use("Agg")  # Headless backend for deterministic PNG rendering
-import matplotlib.pyplot as plt  # noqa: E402
+matplotlib.use("Agg")  
+import matplotlib.pyplot as plt  
 
-from config.database import get_db_connection  # noqa: E402
-from config.logger_config import get_logger  # noqa: E402
-from config.setting import OUTPUTS_DIR, RAW_DATA_DIR, REPORTS_DIR  # noqa: E402
+from config.database import get_db_connection 
+from config.logger_config import get_logger 
+from config.setting import OUTPUTS_DIR, RAW_DATA_DIR, REPORTS_DIR  
 
 logger = get_logger("Geospatial")
 
-INDIA_EQUAL_AREA_CRS = "EPSG:7755"  # WGS 84 / India NSF LCC (meters)
-FUZZY_MATCH_THRESHOLD = 86.0
-
-# Known historical Indian state/district renames & administrative equivalents (1997–2015 vs modern ADM2)
-STATE_ALIASES: dict[str, str] = {
-    "andaman and nicobar islands": "andaman and nicobar",
-    "dadra and nagar haveli": "dadra and nagar haveli and daman and diu",
-    "daman and diu": "dadra and nagar haveli and daman and diu",
-    "jammu and kashmir": "jammu and kashmir",
-    "orissa": "odisha",
-    "pondicherry": "puducherry",
-    "uttaranchal": "uttarakhand",
-}
-
-DISTRICT_ALIASES: dict[str, str] = {
-    "allahabad": "prayagraj",
-    "bangalore": "bengaluru urban",
-    "bangalore rural": "bengaluru rural",
-    "belgaum": "belagavi",
-    "bellary": "ballari",
-    "bijapur": "vijayapura",
-    "chikmagalur": "chikkamagaluru",
-    "cuddapah": "ysr",
-    "faizabad": "ayodhya",
-    "gulbarga": "kalaburagi",
-    "gurgaon": "gurugram",
-    "hissar": "hisar",
-    "hugli": "hooghly",
-    "kochbihar": "cooch behar",
-    "kheri": "lakhimpur kheri",
-    "mewat": "nuh",
-    "mysore": "mysuru",
-    "north twenty four parganas": "north 24 parganas",
-    "south twenty four parganas": "south 24 parganas",
-    "pashchim champaran": "west champaran",
-    "purba champaran": "east champaran",
-    "pashchim medinipur": "paschim medinipur",
-    "purba medinipur": "purba medinipur",
-    "rangareddi": "ranga reddy",
-    "shimoga": "shivamogga",
-    "tumkur": "tumakuru",
-    "visakhapatanam": "visakhapatnam",
-}
+INDIA_EQUAL_AREA_CRS = "EPSG:7755
+FUZZY_MATCH_THRESHOLD = 85.0
 
 
 @dataclass(frozen=True)
@@ -82,23 +39,13 @@ class GeospatialSummary:
 
 
 def _normalize_geo_name(name: str) -> str:
-    """Canonicalize administrative names for deterministic string matching."""
+    """Canonicalize administrative names purely algorithmically (no hardcoded aliases)."""
     cleaned = name.lower().strip()
-    cleaned = re.sub(r"\([^)]*\)", "", cleaned)  # Strip parenthetical suffixes
+    cleaned = re.sub(r"\([^)]*\)", "", cleaned)  # Strip parenthetical notes
     cleaned = cleaned.replace("&", " and ")
     cleaned = re.sub(r"[^a-z0-9\s]", " ", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     return cleaned
-
-
-def _canonical_state(state_name: str) -> str:
-    norm = _normalize_geo_name(state_name)
-    return STATE_ALIASES.get(norm, norm)
-
-
-def _canonical_district(district_name: str) -> str:
-    norm = _normalize_geo_name(district_name)
-    return DISTRICT_ALIASES.get(norm, norm)
 
 
 def _load_adm2_with_states(adm1_path: Path, adm2_path: Path) -> gpd.GeoDataFrame:
@@ -118,7 +65,7 @@ def _load_adm2_with_states(adm1_path: Path, adm2_path: Path) -> gpd.GeoDataFrame
     adm1 = adm1.to_crs("EPSG:4326")
     adm2 = adm2.to_crs("EPSG:4326")
 
-    # Use representative points inside each district polygon to assign parent state cleanly
+    # Spatially assign each ADM2 district to its parent ADM1 state via representative point
     adm2_points = adm2.copy()
     adm2_points["geometry"] = adm2_points.geometry.representative_point()
 
@@ -131,8 +78,8 @@ def _load_adm2_with_states(adm1_path: Path, adm2_path: Path) -> gpd.GeoDataFrame
         how="left",
     )
     adm2["adm1_state_raw"] = adm2["adm1_state_raw"].fillna("Unknown")
-    adm2["state_canon"] = adm2["adm1_state_raw"].map(_canonical_state)
-    adm2["district_canon"] = adm2["adm2_district_raw"].map(_canonical_district)
+    adm2["state_canon"] = adm2["adm1_state_raw"].map(_normalize_geo_name)
+    adm2["district_canon"] = adm2["adm2_district_raw"].map(_normalize_geo_name)
 
     # Compute exact district land area in hectares using India equal-area projection (EPSG:7755)
     adm2_equal_area = adm2.to_crs(INDIA_EQUAL_AREA_CRS)
@@ -144,28 +91,23 @@ def _load_adm2_with_states(adm1_path: Path, adm2_path: Path) -> gpd.GeoDataFrame
 def _classify_unmatched_reason(
     state_name: str,
     district_name: str,
-    state_exists_in_adm1: bool,
+    state_matched_in_adm1: bool,
 ) -> tuple[str, str]:
-    """Classify why a district failed polygon matching and provide an actionable resolution."""
+    """Diagnose failure category from data signals and recommend systematic resolution."""
     dist_lower = district_name.lower()
-    if "telangana" in state_name.lower() or "andhra pradesh" in state_name.lower():
+    if not state_matched_in_adm1:
         return (
-            "State bifurcation / district reorganization (Telangana split in 2014)",
-            "Apply a temporal district crosswalk mapping 1997–2013 Andhra Pradesh districts to post-2014 Telangana/AP ADM2 boundaries.",
+            "State/UT boundary reorganization or naming mismatch against ADM1 polygons (e.g., Telangana split / merged UTs)",
+            "Join via a temporal state-district crosswalk table keyed by Census 2001/2011 or Indian LGD codes.",
         )
     if any(token in dist_lower for token in ("urban", "rural", "north", "south", "east", "west", "suburban")):
         return (
-            "Administrative split or directional sub-division mismatch against ADM2 boundaries",
-            "Dissolve split sub-district polygons into the parent historical district polygon or map via Census 2001/2011 district codes.",
-        )
-    if not state_exists_in_adm1:
-        return (
-            "State/UT boundary naming or merger mismatch in ADM1 layer",
-            "Add explicit state/UT crosswalk entry (e.g., merged Union Territories) before spatial filtering.",
+            "Sub-district administrative split or directional qualifier mismatch",
+            "Dissolve split ADM2 polygons into parent historical district boundaries or map via Census district IDs.",
         )
     return (
-        "Historical district rename, post-2015 carving, or spelling divergence beyond fuzzy threshold",
-        "Cross-reference Indian LGD (Local Government Directory) / Census 2011 district codes and add verified alias mapping.",
+        "Historical district rename, post-2015 carving, or spelling divergence below fuzzy threshold",
+        "Resolve via official Indian Local Government Directory (LGD) / Census district code lookup table.",
     )
 
 
@@ -229,20 +171,20 @@ def run_geospatial_enrichment(
 
     matched_records: list[dict[str, Any]] = []
     unmatched_records: list[dict[str, Any]] = []
-    adm1_known_states = set(adm2["state_canon"].unique())
+    adm1_states = adm2["state_canon"].unique().tolist()
 
     for row in dim_districts.itertuples(index=False):
-        state_canon = _canonical_state(str(row.state_name))
-        dist_canon = _canonical_district(str(row.district_name))
+        state_canon = _normalize_geo_name(str(row.state_name))
+        dist_canon = _normalize_geo_name(str(row.district_name))
 
-        state_candidates = adm2[adm2["state_canon"] == state_canon]
-        if state_candidates.empty:
-            # Fallback to global ADM2 search if state boundary shifted (e.g., Telangana/AP)
-            search_pool = adm2
-        else:
-            search_pool = state_candidates
+        # Match state first (exact or >= 85 fuzzy), then restrict district search to that state
+        state_match = process.extractOne(state_canon, adm1_states, scorer=fuzz.token_sort_ratio)
+        state_matched = state_match is not None and state_match[1] >= FUZZY_MATCH_THRESHOLD
+        search_pool = (
+            adm2[adm2["state_canon"] == state_match[0]] if state_matched and state_match else adm2
+        )
 
-        # Tier 1: Exact canonical match
+        # Tier 1: Exact normalized district name match within state
         exact = search_pool[search_pool["district_canon"] == dist_canon]
         if not exact.empty:
             best = exact.iloc[0]
@@ -259,7 +201,7 @@ def run_geospatial_enrichment(
             )
             continue
 
-        # Tier 2: Fuzzy token-sort match within candidate pool
+        # Tier 2: Fuzzy token-sort match within state
         choices = search_pool["district_canon"].tolist()
         fuzzy_hit = process.extractOne(dist_canon, choices, scorer=fuzz.token_sort_ratio)
         if fuzzy_hit is not None and fuzzy_hit[1] >= FUZZY_MATCH_THRESHOLD:
@@ -278,13 +220,13 @@ def run_geospatial_enrichment(
             )
             continue
 
-        # Tier 3: Unmatched district audit entry
+        # Tier 3: Unmatched audit record
         best_guess = fuzzy_hit[0] if fuzzy_hit else ""
         best_score = round(float(fuzzy_hit[1]), 1) if fuzzy_hit else 0.0
         reason, resolution = _classify_unmatched_reason(
             str(row.state_name),
             str(row.district_name),
-            state_canon in adm1_known_states,
+            state_matched,
         )
         unmatched_records.append(
             {
@@ -317,7 +259,6 @@ def run_geospatial_enrichment(
         unmatched_csv_path,
     )
 
-    # Merge matched districts with ADM2 polygons, land areas, crop area stats, and 2010–2014 rice yield
     enriched = matched_df.merge(
         adm2[["adm2_shape_id", "polygon_land_area_ha", "geometry"]],
         on="adm2_shape_id",
@@ -376,7 +317,6 @@ def run_geospatial_enrichment(
     gpkg_path.parent.mkdir(parents=True, exist_ok=True)
     export_gdf.to_file(gpkg_path, layer="district_rice_yield_2010_2014", driver="GPKG")
 
-    # Render static choropleth PNG map
     _render_rice_yield_map(export_gdf, png_path, match_rate_pct)
 
     elapsed = time.perf_counter() - start_time
