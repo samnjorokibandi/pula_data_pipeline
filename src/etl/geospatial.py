@@ -19,7 +19,7 @@ from config.setting import OUTPUTS_DIR, RAW_DATA_DIR, REPORTS_DIR
 
 logger = get_logger("Geospatial")
 
-INDIA_EQUAL_AREA_CRS = "EPSG:7755
+INDIA_EQUAL_AREA_CRS = "EPSG:7755"
 FUZZY_MATCH_THRESHOLD = 85.0
 
 
