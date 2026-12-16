@@ -1,8 +1,8 @@
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from pathlib import Path
 import time
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import text
@@ -395,7 +395,7 @@ def _format_markdown_table(rows: list[dict[str, Any]]) -> str:
 
 def _render_dq_report(results: list[QualityCheckResult], output_path: Path) -> None:
     """Write structured data quality report and top 3 insurance pricing risks to dq_report.md."""
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    timestamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
     total_checks = len(results)
     passed_checks = sum(1 for r in results if r.passed)
     warn_failures = sum(1 for r in results if not r.passed and r.spec.severity == "WARN")
