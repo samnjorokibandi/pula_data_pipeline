@@ -2,14 +2,22 @@
 
 An end-to-end, idempotent ETL and geospatial analytics pipeline that transforms raw Indian district-level crop production records (1997–2015) and administrative boundary polygons into a validated historical yield series (`tonnes / hectare`) for area-yield index insurance pricing.
 
+
 ## Architecture Overview
 
 ```text
-[RAW]                   [CLEANING]                 [TRANSFORMATION]              [LOAD]                    [RESULTS]
-crop_production.csv ──► clean.crop_production ───► analytics.dim_district ───► 10 DQ Gates ──────────► reports/dq_report.md
-geoBoundaries ADM1/2    (type casting, regex       analytics.dim_crop          (BLOCK / WARN)          reports/unmatched_districts.csv
-(raw.crop_production     guards, zero-yield        analytics.fact_district_    EPSG:7755 Polygon       outputs/india_district_rice_yield_2010_2014.gpkg
- + SHA-256 audit log)    retention, flags)         crop_yield (yield t/ha)     Join & Area Check       reports/india_rice_yield_2010_2014.png
++-----------------------+      +-----------------------+      +-----------------------+      +-----------------------+      +-----------------------+
+|          RAW          |      |       CLEANING        |      |    TRANSFORMATION     |      |         LOAD          |      |        RESULTS        |
++-----------------------+      +-----------------------+      +-----------------------+      +-----------------------+      +-----------------------+
+| - crop_production.csv | ---> | - clean.crop_         | ---> | - analytics.dim_      | ---> | - 10 Automated DQ     | ---> | - dq_report.md        |
+| - geoBoundaries       |      |   production          |      |   district & dim_crop |      |   Gates (BLOCK/WARN)  |      | - unmatched_          |
+|   ADM1 & ADM2 GeoJSON |      | - Type casting &      |      | - fact_district_crop_ |      | - State-bounded ADM2  |      |   districts.csv       |
+| - raw.crop_production |      |   regex guards        |      |   yield (yield t/ha)  |      |   polygon join        |      | - india_district_rice |
+| - SHA-256 audit log   |      | - Retain 0-yield rows |      | - PK upsert           |      | - EPSG:7755 area      |      |   _yield_2010_2014    |
+|                       |      | - Quarantine flags    |      |   enforcement         |      |   plausibility check  |      |   (.gpkg & .png)      |
++-----------------------+      +-----------------------+      +-----------------------+      +-----------------------+      +-----------------------+
+
+```
 
 ---
 
