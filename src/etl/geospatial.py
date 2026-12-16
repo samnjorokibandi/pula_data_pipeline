@@ -1,7 +1,7 @@
-from dataclasses import dataclass
-from pathlib import Path
 import re
 import time
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import geopandas as gpd
@@ -10,12 +10,12 @@ import pandas as pd
 from rapidfuzz import fuzz, process
 from sqlalchemy import text
 
-matplotlib.use("Agg")  
-import matplotlib.pyplot as plt  
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
-from config.database import get_db_connection 
-from config.logger_config import get_logger 
-from config.setting import OUTPUTS_DIR, RAW_DATA_DIR, REPORTS_DIR  
+from config.database import get_db_connection
+from config.logger_config import get_logger
+from config.setting import OUTPUTS_DIR, RAW_DATA_DIR, REPORTS_DIR
 
 logger = get_logger("Geospatial")
 
