@@ -24,3 +24,7 @@ data/raw/
 
 
 # Generated reports and outputs
+logs/
+
+# test commands locally
+commands.sh

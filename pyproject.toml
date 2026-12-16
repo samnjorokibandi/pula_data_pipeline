@@ -9,9 +9,12 @@ dependencies = [
     "geopandas>=1.0.0",
     "matplotlib>=3.9.0",
     "pandas>=2.2.0",
+    "psycopg[binary]>=3.3.10",
     "pyproj>=3.6.0",
+    "python-dotenv>=1.2.4",
     "rapidfuzz>=3.9.0",
     "shapely>=2.0.0",
+    "sqlalchemy[asyncio]>=2.1.10",
 ]
 
 [dependency-groups]

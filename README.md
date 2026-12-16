@@ -6,5 +6,18 @@ An end-to-end, idempotent ETL and gesspatial analytic pipeline that transforms r
 
 ### Prerequisites
 * **Python:** `3.11+` (tested on `3.11.15`)
-* **Package Manager:** [`uv`](https://docs.astral.sh/uv/) (recommended) or standard `pip`
-* **PostgreDB** 
+* **Package Manager:** [`uv`](https://docs.astral.sh/uv/) 
+**Database:** PostgreSQL `14+` running locally
+
+### Database & Environment Configuration
+1. Create a local PostgreSQL database:
+    ```bash
+      createdb pula_etl 
+    ```
+
+2. Copy Environment Template
+
+    ```bash
+       cp .env.example .env
+    ```
+    or can create .env file with variable DATABASE_URL
