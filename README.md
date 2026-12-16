@@ -2,6 +2,15 @@
 
 An end-to-end, idempotent ETL and geospatial analytics pipeline that transforms raw Indian district-level crop production records (1997–2015) and administrative boundary polygons into a validated historical yield series (`tonnes / hectare`) for area-yield index insurance pricing.
 
+## Architecture Overview
+
+```text
+[RAW]                   [CLEANING]                 [TRANSFORMATION]              [LOAD]                    [RESULTS]
+crop_production.csv ──► clean.crop_production ───► analytics.dim_district ───► 10 DQ Gates ──────────► reports/dq_report.md
+geoBoundaries ADM1/2    (type casting, regex       analytics.dim_crop          (BLOCK / WARN)          reports/unmatched_districts.csv
+(raw.crop_production     guards, zero-yield        analytics.fact_district_    EPSG:7755 Polygon       outputs/india_district_rice_yield_2010_2014.gpkg
+ + SHA-256 audit log)    retention, flags)         crop_yield (yield t/ha)     Join & Area Check       reports/india_rice_yield_2010_2014.png
+
 ---
 
 ## 1. Quickstart Setup & Prerequisites
@@ -137,5 +146,5 @@ pula-data-pipeline/
 * [**Part A — Data Modeling & Star Schema (`docs/01_data_modeling.md`)**](docs/01_data_modeling.md): Medallion layer architecture (`raw` -> `clean` -> `analytics`), primary key constraints, and SHA-256 idempotency.
 * [**Part B — Data Quality & Validation Gates (`docs/02_data_quality.md`)**](docs/02_data_quality.md): Automated 10-check validation suite across 5 dimensions, `BLOCK`/`WARN` failure rules, and actuarial rationale.
 * [**Part C — Geospatial Enrichment & Area Checks (`docs/03_geospatial_analysis.md`)**](docs/03_geospatial_analysis.md): State-bounded ADM2 polygon matching, `EPSG:7755` equal-area plausibility audit, and 2010–2014 rice yield exports.
-* [**Part D — Production Architecture (`DESIGN.md`)**](DESIGN.md) & [**AI Transparency Log (`AI_USAGE.md`)**](AI_USAGE.md): AWS event-driven cloud topology, backfills, cost drivers, and AI workflow governance.
+* [**Part D — Production Architecture (`DESIGN.md`)**](DESIGN.md) & [**AI Transparency Log (`AI_USAGE.md`)**](AI_USAGE.md): AWS event-driven cloud topology, backfills, cost drivers and AI workflow governance.
 
