@@ -8,11 +8,19 @@ if str(SRC_DIR) not in sys.path:
 
 from config.database import verify_connection
 from config.logger_config import get_logger, setup_logging  
-from config.setting import OUTPUTS_DIR, REPORTS_DIR, CROP_CSV_FILENAME
+from config.setting import (
+    ADM1_GEOJSON_FILENAME,
+    ADM2_GEOJSON_FILENAME,
+    OUTPUTS_DIR, 
+    REPORTS_DIR, 
+    CROP_CSV_FILENAME
+)
+
 from etl.fetch import resolve_raw_datasets
 from etl.ingest import load_raw_crop_data
 from etl.transform import run_transformations
 from etl.quality import run_data_quality_checks
+from etl.geospatial import run_geospatial_enrichment
 
 
 def ensure_directories() -> None:
@@ -49,6 +57,20 @@ def main() -> None:
         "Data quality validation complete: %d checks run (%d warnings logged).",
         len(dq_results),
         failed_warnings,
+    )
+
+    geo_summary = run_geospatial_enrichment(
+        adm1_path=raw_files[ADM1_GEOJSON_FILENAME],
+        adm2_path=raw_files[ADM2_GEOJSON_FILENAME],
+    )
+    logger.info(
+        "Geospatial enrichment complete: %d/%d districts matched (%.2f%%), "
+        "implausible single-crop area=%d, multicropping districts=%d.",
+        geo_summary.matched_districts,
+        geo_summary.total_crop_districts,
+        geo_summary.match_rate_pct,
+        geo_summary.implausible_single_crop_districts,
+        geo_summary.multicropping_districts,
     )
     
     logger.info("Pipeline stage execution complete.")
