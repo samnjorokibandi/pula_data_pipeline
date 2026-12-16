@@ -10,19 +10,18 @@ from config.setting import DATABASE_URL
 
 logger = get_logger("Database")
 
-_engine: Engine | None = None
+_engines: dict[str, Engine] = {}
 
 
 def get_engine(database_url: str = DATABASE_URL) -> Engine:
-    """Return a singleton SQLAlchemy Engine configured for PostgreSQL."""
-    global _engine
-    if _engine is None:
-        _engine = create_engine(
+    """Return a cached SQLAlchemy Engine per distinct database_url."""
+    if database_url not in _engines:
+        _engines[database_url] = create_engine(
             database_url,
             pool_pre_ping=True,
             future=True,
         )
-    return _engine
+    return _engines[database_url]
 
 
 @contextmanager
