@@ -60,7 +60,6 @@ make all
 pula-data-pipeline/
 ├── main.py                              # Root pipeline orchestrator (Stages 0–4)
 ├── Makefile                             # Single-command setup, lint, test and run targets
-├── Dockerfile                           # Production container image (Python 3.11 + GDAL/GEOS/Proj)
 ├── pyproject.toml                       # Project dependencies & Ruff/Pytest config
 ├── .env.example                         # Environment variable template
 ├── DESIGN.md                            # Part D: Two-page AWS production & orchestration design
