@@ -54,6 +54,8 @@ To run linting (ruff), static type checking (mypy), full unit/integration tests 
 make all
 ```
 
+## For Comprehensive documentation visit doc/
+
 ## 3. Project Structure
 
 ```text
@@ -128,3 +130,12 @@ pula-data-pipeline/
 3. **Integrate Official Indian LGD / Census District Crosswalks:** Join historical 1997–2015 district records against India's Local Government Directory (LGD) and Census 2001/2011 district code crosswalks to resolve post-2014 state bifurcations (Telangana/Andhra Pradesh) and official city renames (`Allahabad` -> `Prayagraj`, `Gurgaon` -> `Gurugram`) toward a ~99%+ polygon match rate.
 4. **Crop-Specific Unit Standardization & Outlier Winsorization:** Separate crops reported in non-tonne units (notably Coconut in individual nuts) and apply crop-season interquartile/Z-score caps before actuarial loss-cost modeling.
 5. **Push Spatial Joins & Incremental Partition Upserts into PostGIS:** Move `ADM2`-within-`ADM1` spatial assignment (`ST_Within` + `GIST` indexes) and `(country_code, vintage_month)` partition upserts directly into PostgreSQL/PostGIS with automated release diffing (`manifest.json`) as outlined in [`DESIGN.md`](DESIGN.md).
+
+
+## For Comprehensive Documentation, Visit `docs/`
+
+* [**Part A — Data Modeling & Star Schema (`docs/01_data_modeling.md`)**](docs/01_data_modeling.md): Medallion layer architecture (`raw` -> `clean` -> `analytics`), primary key constraints, and SHA-256 idempotency.
+* [**Part B — Data Quality & Validation Gates (`docs/02_data_quality.md`)**](docs/02_data_quality.md): Automated 10-check validation suite across 5 dimensions, `BLOCK`/`WARN` failure rules, and actuarial rationale.
+* [**Part C — Geospatial Enrichment & Area Checks (`docs/03_geospatial_analysis.md`)**](docs/03_geospatial_analysis.md): State-bounded ADM2 polygon matching, `EPSG:7755` equal-area plausibility audit, and 2010–2014 rice yield exports.
+* [**Part D — Production Architecture (`DESIGN.md`)**](DESIGN.md) & [**AI Transparency Log (`AI_USAGE.md`)**](AI_USAGE.md): AWS event-driven cloud topology, backfills, cost drivers, and AI workflow governance.
+

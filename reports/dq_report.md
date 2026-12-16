@@ -1,6 +1,6 @@
 # Automated Data Quality Report — District Crop Yield Pipeline
 
-**Generated:** 2026-12-16 11:04:41 UTC  
+**Generated:** 2026-12-16 11:21:35 UTC  
 **Checks Executed:** 10 | **Clean Pass:** 6 | **Warnings:** 4 | **Blocking Failures:** 0
 
 ---
