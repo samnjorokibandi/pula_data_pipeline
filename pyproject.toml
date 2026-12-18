@@ -7,6 +7,7 @@ requires-python = ">=3.11"
 dependencies = [
     "duckdb>=1.1.0",
     "geopandas>=1.0.0",
+    "kaggle>=2.2.5",
     "matplotlib>=3.9.0",
     "pandas>=2.2.0",
     "psycopg[binary]>=3.3.10",
@@ -14,6 +15,7 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "rapidfuzz>=3.9.0",
     "shapely>=2.0.0",
+    "six>=1.17.0",
     "sqlalchemy[asyncio]>=2.1.10",
 ]
 
