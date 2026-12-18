@@ -49,7 +49,12 @@ An end-to-end, idempotent ETL and geospatial analytics pipeline that transforms 
    ```
    DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/pula_etl
    ```
-3. **Install dependencies:**
+   other environment variables are
+   ```
+       KAGGLE_USERNAME=
+       KAGGLE_KEY=
+   ```
+4. **Install dependencies:**
    ```bash
    make setup
    # Equivalent: uv sync
